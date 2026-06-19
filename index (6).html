@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Academia – O Nosso Menu</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --red: #D94056;
+    --dark: #1A1A1A;
+    --mid: #3A3A3A;
+    --light: #F7F7F7;
+    --muted: #888;
+    --border: #E5E5E5;
+    --white: #FFFFFF;
+  }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--light); color: var(--dark); min-height: 100vh; }
+
+  header {
+    background: var(--white); border-bottom: 3px solid var(--red);
+    padding: 20px 24px; display: flex; align-items: center; gap: 16px;
+    position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .logo-wrap img { height: 56px; width: auto; }
+  .header-text h1 { font-size: 22px; font-weight: 800; color: var(--dark); letter-spacing: -0.5px; }
+  .header-text p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  nav {
+    background: var(--white); border-bottom: 1px solid var(--border);
+    display: flex; overflow-x: auto; scrollbar-width: none; padding: 0 16px; gap: 4px;
+    position: sticky; top: 99px; z-index: 99;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  nav button {
+    background: none; border: none; padding: 12px 16px; font-size: 13px; font-weight: 600;
+    color: var(--muted); cursor: pointer; white-space: nowrap;
+    border-bottom: 3px solid transparent; transition: all 0.2s;
+  }
+  nav button.active { color: var(--red); border-bottom-color: var(--red); }
+
+  main { max-width: 700px; margin: 0 auto; padding: 24px 16px 120px; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .section-title {
+    font-size: 20px; font-weight: 800; color: var(--dark);
+    margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::before {
+    content: ''; display: inline-block; width: 4px; height: 20px;
+    background: var(--red); border-radius: 2px;
+  }
+  .category { margin-bottom: 28px; }
+  .category-label {
+    font-size: 11px; font-weight: 700; color: var(--red);
+    text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px;
+  }
+
+  .item {
+    background: var(--white); border-radius: 10px; padding: 14px 16px;
+    margin-bottom: 8px; display: flex; justify-content: space-between;
+    align-items: flex-start; gap: 12px; border: 1px solid var(--border);
+    transition: all 0.2s;
+  }
+  .item:hover { border-color: var(--red); box-shadow: 0 2px 8px rgba(217,64,86,0.08); }
+  .item-name { font-size: 15px; font-weight: 600; color: var(--dark); line-height: 1.3; }
+  .item-desc { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+
+  .price-block { text-align: right; flex-shrink: 0; }
+  .price { font-size: 15px; font-weight: 700; color: var(--red); white-space: nowrap; }
+  .price-sm { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .price-badge { background: var(--light); border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; display: inline-block; margin-top: 3px; }
+
+  .dual-price { display: flex; gap: 10px; align-items: center; }
+  .dual-price span { text-align: center; }
+  .dual-price .label { font-size: 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; display: block; }
+  .dual-price .val { font-size: 14px; font-weight: 700; color: var(--red); }
+
+  /* ADD TO CART BUTTON */
+  .item-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
+  .add-btn {
+    background: var(--red); color: white; border: none; border-radius: 8px;
+    padding: 6px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .add-btn:hover { background: #c0334a; transform: scale(1.05); }
+  .add-btn:active { transform: scale(0.97); }
+
+  /* DUAL PRICE ADD BUTTONS */
+  .dual-add { display: flex; gap: 6px; margin-top: 4px; }
+  .dual-add .add-btn { font-size: 11px; padding: 5px 10px; }
+
+  /* CART BUTTON FLOATING */
+  .cart-fab {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--red); color: white; border: none; border-radius: 50px;
+    padding: 14px 28px; font-size: 15px; font-weight: 700;
+    cursor: pointer; box-shadow: 0 4px 20px rgba(217,64,86,0.4);
+    display: none; align-items: center; gap: 10px; z-index: 200;
+    transition: all 0.2s;
+  }
+  .cart-fab:hover { background: #c0334a; box-shadow: 0 6px 24px rgba(217,64,86,0.5); }
+  .cart-fab.visible { display: flex; }
+  .cart-badge {
+    background: white; color: var(--red); border-radius: 50%;
+    width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    z-index: 300; display: none; align-items: flex-end; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white; border-radius: 20px 20px 0 0; width: 100%; max-width: 700px;
+    max-height: 90vh; overflow-y: auto; padding: 24px;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px solid var(--border);
+  }
+  .modal-header h2 { font-size: 20px; font-weight: 800; }
+  .close-btn {
+    background: var(--light); border: none; border-radius: 50%;
+    width: 32px; height: 32px; font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .cart-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .cart-item-name { font-weight: 600; font-size: 14px; }
+  .cart-item-price { color: var(--red); font-weight: 700; font-size: 14px; }
+  .cart-item-right { display: flex; align-items: center; gap: 10px; }
+  .qty-btn {
+    background: var(--light); border: 1px solid var(--border); border-radius: 6px;
+    width: 28px; height: 28px; font-size: 16px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .qty-btn:hover { background: var(--border); }
+  .qty-num { font-weight: 700; min-width: 20px; text-align: center; }
+
+  .cart-total {
+    margin-top: 16px; padding: 14px; background: var(--light); border-radius: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .cart-total span { font-size: 18px; font-weight: 800; }
+  .cart-total .total-val { color: var(--red); font-size: 20px; }
+
+  /* NAME INPUT */
+  .name-section { margin-top: 20px; }
+  .name-section label { font-size: 14px; font-weight: 700; display: block; margin-bottom: 8px; }
+  .name-input {
+    width: 100%; padding: 12px 16px; border: 2px solid var(--border);
+    border-radius: 10px; font-size: 15px; outline: none; transition: border 0.2s;
+  }
+  .name-input:focus { border-color: var(--red); }
+
+  .order-btn {
+    width: 100%; margin-top: 16px; background: var(--red); color: white;
+    border: none; border-radius: 12px; padding: 16px; font-size: 16px;
+    font-weight: 700; cursor: pointer; transition: all 0.2s;
+  }
+  .order-btn:hover { background: #c0334a; }
+  .order-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+  /* SUCCESS */
+  .success-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    z-index: 400; display: none; align-items: center; justify-content: center;
+  }
+  .success-overlay.open { display: flex; }
+  .success-box {
+    background: white; border-radius: 20px; padding: 40px 32px;
+    text-align: center; max-width: 320px; width: 90%;
+    animation: popIn 0.3s ease;
+  }
+  @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .success-icon { font-size: 60px; margin-bottom: 16px; }
+  .success-num { font-size: 40px; font-weight: 900; color: var(--red); margin: 8px 0; }
+  .success-box h3 { font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+  .success-box p { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+  .success-close {
+    background: var(--red); color: white; border: none; border-radius: 10px;
+    padding: 12px 32px; font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+
+  footer { background: var(--dark); color: #ccc; text-align: center; padding: 20px 16px; font-size: 12px; }
+  footer strong { color: var(--white); }
+
+  @media (max-width: 480px) {
+    header { padding: 14px 16px; gap: 12px; }
+    .logo-wrap img { height: 44px; }
+    .header-text h1 { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-wrap">
+    <svg width="56" height="56" viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg">
+      <rect x="20" y="20" width="30" height="90" rx="15" fill="#D94056"/>
+      <rect x="85" y="20" width="30" height="90" rx="15" fill="#D94056"/>
+      <rect x="50" y="50" width="35" height="60" rx="8" fill="#D94056"/>
+      <ellipse cx="150" cy="55" rx="28" ry="22" fill="#D94056" opacity="0.85"/>
+      <line x1="158" y1="35" x2="165" y2="15" stroke="#D94056" stroke-width="4" stroke-linecap="round"/>
+      <line x1="163" y1="33" x2="172" y2="14" stroke="#D94056" stroke-width="4" stroke-linecap="round"/>
+      <text x="100" y="140" font-family="Arial Black" font-size="22" font-weight="900" text-anchor="middle" fill="#1A1A1A">ACADEMIA</text>
+      <text x="100" y="158" font-family="Arial" font-size="11" text-anchor="middle" fill="#D94056">★★ 2024 ★★</text>
+    </svg>
+  </div>
+  <div class="header-text">
+    <h1>O Nosso Menu</h1>
+    <p>Abertos Seg–Sex 7h30–20h00 · Sáb e Feriados 7h30–13h00</p>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="show('pizza', this)">🍕 Pizza</button>
+  <button onclick="show('sandes', this)">🥪 Sandes & Tostas</button>
+  <button onclick="show('almoco', this)">🍽️ Almoços</button>
+  <button onclick="show('bar', this)">🍺 Bar</button>
+  <button onclick="show('bebquentes', this)">☕ Beb. Quentes</button>
+  <button onclick="show('sumos', this)">🥤 Sumos</button>
+</nav>
+
+<main>
+
+  <!-- PIZZA -->
+  <div id="pizza" class="section active">
+    <div class="section-title">Pizza</div>
+    <div class="category">
+      <div class="category-label">Pizzas</div>
+      <div class="item"><div><div class="item-name">Barbecue</div><div class="item-desc">Molho, tomate, queijo, frango, cebola, milho</div></div><div class="item-right"><div class="dual-add"><button class="add-btn" onclick="addItem('Barbecue Média',6000)">+ Média 6.000</button><button class="add-btn" onclick="addItem('Barbecue Grande',9000)">+ Grande 9.000</button></div></div></div>
+      <div class="item"><div><div class="item-name">Chouriço ou Fiambre</div><div class="item-desc">Molho, tomate, queijo, chouriço ou fiambre, orégãos</div></div><div class="item-right"><div class="dual-add"><button class="add-btn" onclick="addItem('Chouriço/Fiambre Média',6000)">+ Média 6.000</button><button class="add-btn" onclick="addItem('Chouriço/Fiambre Grande',9000)">+ Grande 9.000</button></div></div></div>
+      <div class="item"><div><div class="item-name">Atum</div><div class="item-desc">Molho, tomate, queijo, atum ou fiambre, azeitonas, orégãos</div></div><div class="item-right"><div class="dual-add"><button class="add-btn" onclick="addItem('Atum Média',6000)">+ Média 6.000</button><button class="add-btn" onclick="addItem('Atum Grande',9000)">+ Grande 9.000</button></div></div></div>
+      <div class="item"><div><div class="item-name">4 Estações</div><div class="item-desc">Molho, tomate, queijo, cebola, fruta, azeitonas, fiambre, cogumelos, orégãos</div></div><div class="item-right"><div class="dual-add"><button class="add-btn" onclick="addItem('4 Estações Média',6000)">+ Média 6.000</button><button class="add-btn" onclick="addItem('4 Estações Grande',9000)">+ Grande 9.000</button></div></div></div>
+      <div class="item"><div><div class="item-name">Havaiana</div><div class="item-desc">Molho, tomate, queijo, fiambre, ananás, azeitonas, cebola, pimenta, orégãos</div></div><div class="item-right"><div class="dual-add"><button class="add-btn" onclick="addItem('Havaiana Média',6000)">+ Média 6.000</button><button class="add-btn" onclick="addItem('Havaiana Grande',9000)">+ Grande 9.000</button></div></div></div>
+      <div class="item"><div><div class="item-name">Frutos do Mar</div><div class="item-desc">Molho, tomate, queijo, camarão, azeite, pimenta, orégãos</div></div><div class="item-right"><div class="dual-add"><button class="add-btn" onclick="addItem('Frutos do Mar Média',6000)">+ Média 6.000</button><button class="add-btn" onclick="addItem('Frutos do Mar Grande',9000)">+ Grande 9.000</button></div></div></div>
+    </div>
+  </div>
+
+  <!-- SANDES & TOSTAS -->
+  <div id="sandes" class="section">
+    <div class="section-title">Sandes & Tostas</div>
+    <div class="category">
+      <div class="category-label">Tostas</div>
+      <div class="item"><div><div class="item-name">Tosta Queijo / Fiambre</div></div><div class="item-right"><div class="price">2.500</div><button class="add-btn" onclick="addItem('Tosta Queijo/Fiambre',2500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Tosta Mista / Atum / Frango</div></div><div class="item-right"><div class="price">3.500</div><button class="add-btn" onclick="addItem('Tosta Mista/Atum/Frango',3500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Torrada + Manteiga</div></div><div class="item-right"><div class="price">1.200</div><button class="add-btn" onclick="addItem('Torrada + Manteiga',1200)">+</button></div></div>
+    </div>
+    <div class="category">
+      <div class="category-label">Hambúrgueres</div>
+      <div class="item"><div><div class="item-name">Hambúrguer Carne</div></div><div class="item-right"><div class="price">2.500</div><button class="add-btn" onclick="addItem('Hambúrguer Carne',2500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Hambúrguer Carne + Batata</div></div><div class="item-right"><div class="price">4.500</div><button class="add-btn" onclick="addItem('Hambúrguer Carne + Batata',4500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Hambúrguer Carne + Batata + Bebida</div></div><div class="item-right"><div class="price">5.000</div><button class="add-btn" onclick="addItem('Hambúrguer Carne + Batata + Bebida',5000)">+</button></div></div>
+    </div>
+    <div class="category">
+      <div class="category-label">Cachorros & Prego</div>
+      <div class="item"><div><div class="item-name">Cachorro-Quente</div></div><div class="item-right"><div class="price">2.500</div><button class="add-btn" onclick="addItem('Cachorro-Quente',2500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Cachorro-Quente + Bebida</div></div><div class="item-right"><div class="price">3.000</div><button class="add-btn" onclick="addItem('Cachorro-Quente + Bebida',3000)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Prego no Pão + Batata</div></div><div class="item-right"><div class="price">7.000</div><button class="add-btn" onclick="addItem('Prego no Pão + Batata',7000)">+</button></div></div>
+    </div>
+    <div class="category">
+      <div class="category-label">Fajitas</div>
+      <div class="item"><div><div class="item-name">Fajita Frango</div></div><div class="item-right"><div class="price">2.500</div><button class="add-btn" onclick="addItem('Fajita Frango',2500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Fajita Frango + Batata</div></div><div class="item-right"><div class="price">4.500</div><button class="add-btn" onclick="addItem('Fajita Frango + Batata',4500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Fajita Frango + Batata + Bebida</div></div><div class="item-right"><div class="price">5.000</div><button class="add-btn" onclick="addItem('Fajita Frango + Batata + Bebida',5000)">+</button></div></div>
+    </div>
+    <div class="category">
+      <div class="category-label">Pastelaria, Omeletes & Saladas</div>
+      <div class="item"><div><div class="item-name">Pastelaria Doce</div></div><div class="item-right"><div class="price">1.000</div><button class="add-btn" onclick="addItem('Pastelaria Doce',1000)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Omelete Simples</div></div><div class="item-right"><div class="price">2.500</div><button class="add-btn" onclick="addItem('Omelete Simples',2500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Omelete Queijo / Fiambre / Chouriço</div></div><div class="item-right"><div class="price">3.500</div><button class="add-btn" onclick="addItem('Omelete Queijo/Fiambre/Chouriço',3500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Omelete Mista</div></div><div class="item-right"><div class="price">4.000</div><button class="add-btn" onclick="addItem('Omelete Mista',4000)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Salada Atum / Frango</div></div><div class="item-right"><div class="price">5.500</div><button class="add-btn" onclick="addItem('Salada Atum/Frango',5500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Salada Mista ou Tomate</div></div><div class="item-right"><div class="price">2.500</div><button class="add-btn" onclick="addItem('Salada Mista ou Tomate',2500)">+</button></div></div>
+    </div>
+  </div>
+
+  <!-- ALMOÇOS -->
+  <div id="almoco" class="section">
+    <div class="section-title">Almoços</div>
+    <div class="category">
+      <div class="category-label">Refeições Rápidas</div>
+      <div class="item"><div><div class="item-name">Bitoque Carne</div></div><div class="item-right"><div class="price">11.000</div><button class="add-btn" onclick="addItem('Bitoque Carne',11000)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Bitoque Frango</div></div><div class="item-right"><div class="price">10.000</div><button class="add-btn" onclick="addItem('Bitoque Frango',10000)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Prego no Prato</div></div><div class="item-right"><div class="price">9.500</div><button class="add-btn" onclick="addItem('Prego no Prato',9500)">+</button></div></div>
+    </div>
+    <div class="category">
+      <div class="category-label">Sopas & Aperitivos</div>
+      <div class="item"><div><div class="item-name">Sopa do dia + Pão</div></div><div class="item-right"><div class="price">2.000</div><button class="add-btn" onclick="addItem('Sopa do dia + Pão',2000)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Frango Passarinho</div></div><div class="item-right"><div class="price">4.500</div><button class="add-btn" onclick="addItem('Frango Passarinho',4500)">+</button></div></div>
+    </div>
+    <div class="category">
+      <div class="category-label">Take Away</div>
+      <div class="item"><div><div class="item-name">Take Away G</div></div><div class="item-right"><div class="price">800</div><button class="add-btn" onclick="addItem('Take Away G',800)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Take Away P</div></div><div class="item-right"><div class="price">500</div><button class="add-btn" onclick="addItem('Take Away P',500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Take Away Pizza</div></div><div class="item-right"><div class="price">800</div><button class="add-btn" onclick="addItem('Take Away Pizza',800)">+</button></div></div>
+    </div>
+    <div class="category">
+      <div class="category-label">Guarnições</div>
+      <div class="item"><div><div class="item-name">Arroz</div></div><div class="item-right"><div class="price">1.200</div><button class="add-btn" onclick="addItem('Arroz',1200)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Batata Frita</div></div><div class="item-right"><div class="price">2.000</div><button class="add-btn" onclick="addItem('Batata Frita',2000)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Legumes Salteados</div></div><div class="item-right"><div class="price">2.000</div><button class="add-btn" onclick="addItem('Legumes Salteados',2000)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Ovo Estrelado</div></div><div class="item-right"><div class="price">500</div><button class="add-btn" onclick="addItem('Ovo Estrelado',500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Ketchup / Mayonese</div></div><div class="item-right"><div class="price">1.000</div><button class="add-btn" onclick="addItem('Ketchup/Mayonese',1000)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Pizza Ingredientes Extra</div><div class="item-desc">Queijo, fiambre, ananás, cogumelos, chouriço, cebola, ovo, milho, azeitonas, pimentos, frango, camarão, bacon</div></div><div class="item-right"><div class="price">1.000</div><button class="add-btn" onclick="addItem('Pizza Extra Ingrediente',1000)">+</button></div></div>
+    </div>
+    <div class="category">
+      <div class="category-label">Sobremesas</div>
+      <div class="item"><div><div class="item-name">Bolo da Casa (fatia)</div></div><div class="item-right"><div class="price">1.000</div><button class="add-btn" onclick="addItem('Bolo da Casa',1000)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Churros</div></div><div class="item-right"><div class="price">1.500</div><button class="add-btn" onclick="addItem('Churros',1500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Gelado Magnum</div></div><div class="item-right"><div class="price">3.500</div><button class="add-btn" onclick="addItem('Gelado Magnum',3500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Gelado Cornetto</div></div><div class="item-right"><div class="price">2.500</div><button class="add-btn" onclick="addItem('Gelado Cornetto',2500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Gelado Paddle Pop</div></div><div class="item-right"><div class="price">2.400</div><button class="add-btn" onclick="addItem('Gelado Paddle Pop',2400)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Gelado Choc Copo</div></div><div class="item-right"><div class="price">2.800</div><button class="add-btn" onclick="addItem('Gelado Choc Copo',2800)">+</button></div></div>
+    </div>
+  </div>
+
+  <!-- BAR -->
+  <div id="bar" class="section">
+    <div class="section-title">O Nosso Bar</div>
+    <div class="category">
+      <div class="category-label">Bebidas Sem Álcool</div>
+      <div class="item"><div><div class="item-name">Água Pequena</div></div><div class="item-right"><div class="price">300</div><button class="add-btn" onclick="addItem('Água Pequena',300)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Água Grande</div></div><div class="item-right"><div class="price">700</div><button class="add-btn" onclick="addItem('Água Grande',700)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Minute Maid</div></div><div class="item-right"><div class="price">800</div><button class="add-btn" onclick="addItem('Minute Maid',800)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Sumo Pacote Pequeno</div></div><div class="item-right"><div class="price">2.500</div><button class="add-btn" onclick="addItem('Sumo Pacote Pequeno',2500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Bebida Gás (lata)</div></div><div class="item-right"><div class="price">1.000</div><button class="add-btn" onclick="addItem('Bebida Gás (lata)',1000)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Gingerei</div></div><div class="item-right"><div class="price">1.200</div><button class="add-btn" onclick="addItem('Gingerei',1200)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Água Tónica</div></div><div class="item-right"><div class="price">1.200</div><button class="add-btn" onclick="addItem('Água Tónica',1200)">+</button></div></div>
+    </div>
+    <div class="category">
+      <div class="category-label">Bebidas Com Álcool</div>
+      <div class="item"><div><div class="item-name">Cerveja Lata</div></div><div class="item-right"><div class="price">730</div><button class="add-btn" onclick="addItem('Cerveja Lata',730)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Cerveja Garrafa</div></div><div class="item-right"><div class="price">500</div><button class="add-btn" onclick="addItem('Cerveja Garrafa',500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Lambreta</div></div><div class="item-right"><div class="price">600</div><button class="add-btn" onclick="addItem('Lambreta',600)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Smirnoff / Booster</div></div><div class="item-right"><div class="price">1.200</div><button class="add-btn" onclick="addItem('Smirnoff/Booster',1200)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Vinho Copo</div></div><div class="item-right"><div class="price">3.500</div><button class="add-btn" onclick="addItem('Vinho Copo',3500)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Licor Besl / Amarula</div></div><div class="item-right"><div class="price">2.000</div><button class="add-btn" onclick="addItem('Licor Besl/Amarula',2000)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Whisky</div></div><div class="item-right"><div class="price">3.000</div><button class="add-btn" onclick="addItem('Whisky',3000)">+</button></div></div>
+    </div>
+    <div class="category">
+      <div class="category-label">Cocktails</div>
+      <div class="item"><div><div class="item-name">Caipirinha</div></div><div class="item-right"><div class="price">3.000</div><button class="add-btn" onclick="addItem('Caipirinha',3000)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Gin</div></div><div class="item-right"><div class="price">3.000</div><button class="add-btn" onclick="addItem('Gin',3000)">+</button></div></div>
+    </div>
+  </div>
+
+  <!-- BEBIDAS QUENTES -->
+  <div id="bebquentes" class="section">
+    <div class="section-title">Bebidas Quentes</div>
+    <div class="category">
+      <div class="item"><div><div class="item-name">Café</div></div><div class="item-right"><div class="price">1.000</div><button class="add-btn" onclick="addItem('Café',1000)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Descafeinado</div></div><div class="item-right"><div class="price">1.200</div><button class="add-btn" onclick="addItem('Descafeinado',1200)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Café Americano</div></div><div class="item-right"><div class="price">1.100</div><button class="add-btn" onclick="addItem('Café Americano',1100)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Meia Leite</div></div><div class="item-right"><div class="price">1.100</div><button class="add-btn" onclick="addItem('Meia Leite',1100)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Galão</div></div><div class="item-right"><div class="price">1.900</div><button class="add-btn" onclick="addItem('Galão',1900)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Leite Chocolate</div></div><div class="item-right"><div class="price">2.000</div><button class="add-btn" onclick="addItem('Leite Chocolate',2000)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Copo Leite</div></div><div class="item-right"><div class="price">1.200</div><button class="add-btn" onclick="addItem('Copo Leite',1200)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Chá</div></div><div class="item-right"><div class="price">1.000</div><button class="add-btn" onclick="addItem('Chá',1000)">+</button></div></div>
+    </div>
+  </div>
+
+  <!-- SUMOS & BATIDOS -->
+  <div id="sumos" class="section">
+    <div class="section-title">Sumos & Batidos</div>
+    <div class="category">
+      <div class="category-label">Batidos de Fruta Natural</div>
+      <div class="item"><div><div class="item-name">Ananás</div></div><div class="item-right"><div class="price">—</div><button class="add-btn" onclick="addItem('Batido Ananás',0)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Mamão / Papaia</div></div><div class="item-right"><div class="price">—</div><button class="add-btn" onclick="addItem('Batido Mamão/Papaia',0)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Manga</div></div><div class="item-right"><div class="price">—</div><button class="add-btn" onclick="addItem('Batido Manga',0)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Maracujá</div></div><div class="item-right"><div class="price">—</div><button class="add-btn" onclick="addItem('Batido Maracujá',0)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Abacate</div></div><div class="item-right"><div class="price">—</div><button class="add-btn" onclick="addItem('Batido Abacate',0)">+</button></div></div>
+    </div>
+    <div class="category">
+      <div class="category-label">Sumos de Fruta Natural</div>
+      <div class="item"><div><div class="item-name">Limonada</div></div><div class="item-right"><div class="price">—</div><button class="add-btn" onclick="addItem('Sumo Limonada',0)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Ananás</div></div><div class="item-right"><div class="price">—</div><button class="add-btn" onclick="addItem('Sumo Ananás',0)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Ananás com Pitaia</div></div><div class="item-right"><div class="price">—</div><button class="add-btn" onclick="addItem('Sumo Ananás com Pitaia',0)">+</button></div></div>
+      <div class="item"><div><div class="item-name">Maracujá</div></div><div class="item-right"><div class="price">—</div><button class="add-btn" onclick="addItem('Sumo Maracujá',0)">+</button></div></div>
+    </div>
+    <p style="font-size:12px;color:#888;margin-top:8px;">* Preços dos batidos e sumos não visíveis no menu. Confirme no balcão.</p>
+  </div>
+
+</main>
+
+<footer>
+  <strong>Academia</strong> · Abertos Seg–Sex 7h30–20h00 · Sáb e Feriados 7h30–13h00
+</footer>
+
+<!-- CART FAB -->
+<button class="cart-fab" id="cartFab" onclick="openCart()">
+  🛒 Ver Pedido
+  <span class="cart-badge" id="cartBadge">0</span>
+</button>
+
+<!-- CART MODAL -->
+<div class="modal-overlay" id="cartModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>🛒 O Seu Pedido</h2>
+      <button class="close-btn" onclick="closeCart()">✕</button>
+    </div>
+    <div id="cartItems"></div>
+    <div class="cart-total">
+      <span>Total</span>
+      <span class="total-val" id="cartTotal">0 Kz</span>
+    </div>
+    <div class="name-section">
+      <label>O seu nome *</label>
+      <input type="text" class="name-input" id="clienteName" placeholder="Ex: João Silva" maxlength="50">
+    </div>
+    <button class="order-btn" id="orderBtn" onclick="submitOrder()">✅ Confirmar Pedido</button>
+  </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="success-overlay" id="successModal">
+  <div class="success-box">
+    <div class="success-icon">✅</div>
+    <h3>Pedido Enviado!</h3>
+    <div class="success-num" id="successNum">#001</div>
+    <p>O seu pedido foi recebido. Aguarde que o chamemos pelo nome.</p>
+    <button class="success-close" onclick="closeSuccess()">Fechar</button>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://vpwjwnvmghqsgsiwyfrc.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_qTZTxrPlYqpmBGI1vM-hzQ_5Mva4bqx';
+
+  let cart = [];
+
+  function show(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+    btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }
+
+  function addItem(name, price) {
+    const existing = cart.find(i => i.name === name);
+    if (existing) {
+      existing.qty++;
+    } else {
+      cart.push({ name, price, qty: 1 });
+    }
+    updateCartUI();
+
+    // visual feedback
+    const btn = event.target;
+    btn.textContent = '✓';
+    btn.style.background = '#22c55e';
+    setTimeout(() => {
+      btn.style.background = '';
+      if (btn.textContent === '✓') btn.textContent = '+';
+    }, 600);
+  }
+
+  function updateCartUI() {
+    const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+    const count = cart.reduce((s, i) => s + i.qty, 0);
+    document.getElementById('cartBadge').textContent = count;
+    document.getElementById('cartFab').classList.toggle('visible', count > 0);
+    document.getElementById('cartTotal').textContent = total.toLocaleString('pt-PT') + ' Kz';
+    renderCartItems();
+  }
+
+  function renderCartItems() {
+    const el = document.getElementById('cartItems');
+    if (cart.length === 0) {
+      el.innerHTML = '<p style="color:#888;text-align:center;padding:20px">Carrinho vazio</p>';
+      return;
+    }
+    el.innerHTML = cart.map((item, i) => `
+      <div class="cart-item">
+        <div>
+          <div class="cart-item-name">${item.name}</div>
+          ${item.price > 0 ? `<div class="cart-item-price">${(item.price * item.qty).toLocaleString('pt-PT')} Kz</div>` : '<div class="cart-item-price">Preço no balcão</div>'}
+        </div>
+        <div class="cart-item-right">
+          <button class="qty-btn" onclick="changeQty(${i}, -1)">−</button>
+          <span class="qty-num">${item.qty}</span>
+          <button class="qty-btn" onclick="changeQty(${i}, 1)">+</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function changeQty(i, delta) {
+    cart[i].qty += delta;
+    if (cart[i].qty <= 0) cart.splice(i, 1);
+    updateCartUI();
+  }
+
+  function openCart() {
+    renderCartItems();
+    document.getElementById('cartModal').classList.add('open');
+  }
+
+  function closeCart() {
+    document.getElementById('cartModal').classList.remove('open');
+  }
+
+  async function submitOrder() {
+    const nome = document.getElementById('clienteName').value.trim();
+    if (!nome) {
+      document.getElementById('clienteName').focus();
+      document.getElementById('clienteName').style.borderColor = 'var(--red)';
+      return;
+    }
+    if (cart.length === 0) return;
+
+    const btn = document.getElementById('orderBtn');
+    btn.disabled = true;
+    btn.textContent = 'A enviar...';
+
+    const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+    const numeroPedido = 'MD-' + Date.now().toString().slice(-5);
+
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/pedidos`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${SUPABASE_KEY}`,
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify({
+          numero_pedido: numeroPedido,
+          nome_cliente: nome,
+          itens: cart,
+          total: total + ' Kz',
+          status: 'novo'
+        })
+      });
+
+      if (res.ok || res.status === 201) {
+        closeCart();
+        document.getElementById('successNum').textContent = '#' + numeroPedido;
+        document.getElementById('successModal').classList.add('open');
+        cart = [];
+        updateCartUI();
+        document.getElementById('clienteName').value = '';
+      } else {
+        const err = await res.text();
+        alert('Erro ao enviar pedido. Tente novamente.\n' + err);
+      }
+    } catch (e) {
+      alert('Erro de ligação. Verifique a internet.');
+    }
+
+    btn.disabled = false;
+    btn.textContent = '✅ Confirmar Pedido';
+  }
+
+  function closeSuccess() {
+    document.getElementById('successModal').classList.remove('open');
+  }
+
+  // Close modal clicking outside
+  document.getElementById('cartModal').addEventListener('click', function(e) {
+    if (e.target === this) closeCart();
+  });
+  document.getElementById('successModal').addEventListener('click', function(e) {
+    if (e.target === this) closeSuccess();
+  });
+</script>
+
+</body>
+</html>

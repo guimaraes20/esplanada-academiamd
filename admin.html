@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Academia – Painel de Pedidos</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --red: #D94056;
+    --dark: #1A1A1A;
+    --light: #F7F7F7;
+    --border: #E5E5E5;
+    --white: #fff;
+    --green: #22c55e;
+    --orange: #f59e0b;
+  }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f0f0f0; color: var(--dark); }
+
+  header {
+    background: var(--dark); color: white; padding: 16px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 20px; font-weight: 800; }
+  header p { font-size: 12px; color: #aaa; margin-top: 2px; }
+  .live-dot { width: 10px; height: 10px; background: var(--green); border-radius: 50%; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .stats-bar {
+    background: var(--white); border-bottom: 1px solid var(--border);
+    padding: 12px 24px; display: flex; gap: 24px; overflow-x: auto;
+  }
+  .stat { text-align: center; min-width: 80px; }
+  .stat-num { font-size: 24px; font-weight: 900; color: var(--red); }
+  .stat-label { font-size: 11px; color: #888; font-weight: 600; text-transform: uppercase; }
+
+  .toolbar {
+    padding: 12px 24px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  .filter-btn {
+    padding: 6px 16px; border-radius: 20px; border: 2px solid var(--border);
+    background: white; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .filter-btn.active { border-color: var(--red); color: var(--red); background: #fff5f6; }
+  .refresh-btn {
+    margin-left: auto; padding: 8px 16px; background: var(--dark); color: white;
+    border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .refresh-btn:hover { background: #333; }
+
+  .orders-grid {
+    padding: 0 24px 40px; display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 8px;
+  }
+
+  .order-card {
+    background: white; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08); border: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .order-card.novo { border-color: var(--red); }
+  .order-card.em-preparacao { border-color: var(--orange); }
+  .order-card.pronto { border-color: var(--green); }
+
+  .card-header {
+    padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .card-header.novo { background: #fff5f6; }
+  .card-header.em-preparacao { background: #fffbeb; }
+  .card-header.pronto { background: #f0fdf4; }
+
+  .order-num { font-size: 18px; font-weight: 900; color: var(--dark); }
+  .order-time { font-size: 11px; color: #888; margin-top: 2px; }
+  .status-badge {
+    padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase;
+  }
+  .status-badge.novo { background: var(--red); color: white; }
+  .status-badge.em-preparacao { background: var(--orange); color: white; }
+  .status-badge.pronto { background: var(--green); color: white; }
+
+  .card-body { padding: 14px 16px; }
+  .client-name { font-size: 16px; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .item-line { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; border-bottom: 1px solid #f5f5f5; }
+  .item-line:last-child { border: none; }
+  .item-qty { color: var(--red); font-weight: 700; margin-right: 6px; }
+  .item-price { color: #888; font-size: 12px; }
+
+  .card-footer {
+    padding: 12px 16px; background: #fafafa; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .order-total { font-size: 16px; font-weight: 800; color: var(--dark); }
+  .card-actions { display: flex; gap: 6px; }
+  .action-btn {
+    padding: 7px 14px; border-radius: 8px; border: none;
+    font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s;
+  }
+  .action-btn:hover { transform: scale(1.04); }
+  .btn-preparar { background: var(--orange); color: white; }
+  .btn-pronto { background: var(--green); color: white; }
+  .btn-print { background: var(--dark); color: white; }
+
+  .empty-state {
+    grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: #aaa;
+  }
+  .empty-state div { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 16px; font-weight: 600; }
+
+  .new-order-toast {
+    position: fixed; top: 80px; right: 20px; background: var(--red); color: white;
+    padding: 14px 20px; border-radius: 12px; font-weight: 700; font-size: 14px;
+    box-shadow: 0 4px 20px rgba(217,64,86,0.4); z-index: 500;
+    display: none; animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  .new-order-toast.show { display: block; }
+
+  /* PRINT STYLES */
+  @media print {
+    body * { visibility: hidden; }
+    #printArea, #printArea * { visibility: visible; }
+    #printArea {
+      position: fixed; top: 0; left: 0; width: 80mm;
+      padding: 8mm; font-family: monospace;
+    }
+  }
+  #printArea { display: none; }
+
+  @media (max-width: 600px) {
+    .orders-grid { padding: 0 12px 40px; }
+    .stats-bar { padding: 12px 16px; }
+    .toolbar { padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="live-dot"></div>
+    <div>
+      <h1>🍕 Academia – Pedidos</h1>
+      <p id="lastUpdate">A carregar...</p>
+    </div>
+  </div>
+  <div style="color:#aaa;font-size:13px;">Painel Admin</div>
+</header>
+
+<div class="stats-bar">
+  <div class="stat"><div class="stat-num" id="statNovos">0</div><div class="stat-label">🔴 Novos</div></div>
+  <div class="stat"><div class="stat-num" id="statPrep">0</div><div class="stat-label">🟡 Em Prep.</div></div>
+  <div class="stat"><div class="stat-num" id="statProntos">0</div><div class="stat-label">🟢 Prontos</div></div>
+  <div class="stat"><div class="stat-num" id="statTotal">0</div><div class="stat-label">📦 Total Hoje</div></div>
+</div>
+
+<div class="toolbar">
+  <button class="filter-btn active" onclick="setFilter('todos', this)">Todos</button>
+  <button class="filter-btn" onclick="setFilter('novo', this)">🔴 Novos</button>
+  <button class="filter-btn" onclick="setFilter('em-preparacao', this)">🟡 Em Prep.</button>
+  <button class="filter-btn" onclick="setFilter('pronto', this)">🟢 Prontos</button>
+  <button class="refresh-btn" onclick="loadOrders()">↻ Actualizar</button>
+</div>
+
+<div class="orders-grid" id="ordersGrid"></div>
+
+<div class="new-order-toast" id="toast">🔔 Novo pedido recebido!</div>
+
+<!-- Hidden print area -->
+<div id="printArea"></div>
+
+<script>
+  const SUPABASE_URL = 'https://vpwjwnvmghqsgsiwyfrc.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_qTZTxrPlYqpmBGI1vM-hzQ_5Mva4bqx';
+
+  let allOrders = [];
+  let currentFilter = 'todos';
+  let lastOrderCount = 0;
+  let isFirstLoad = true;
+
+  async function loadOrders() {
+    try {
+      const today = new Date();
+      today.setHours(0,0,0,0);
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/pedidos?order=created_at.desc&limit=100`, {
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${SUPABASE_KEY}`
+        }
+      });
+
+      if (!res.ok) throw new Error('Erro ' + res.status);
+      const data = await res.json();
+
+      // Check for new orders
+      if (!isFirstLoad && data.length > lastOrderCount) {
+        showToast();
+        playSound();
+      }
+      isFirstLoad = false;
+      lastOrderCount = data.length;
+      allOrders = data;
+
+      updateStats();
+      renderOrders();
+      document.getElementById('lastUpdate').textContent = 'Actualizado: ' + new Date().toLocaleTimeString('pt-PT');
+    } catch(e) {
+      console.error(e);
+      document.getElementById('lastUpdate').textContent = 'Erro ao carregar. Verifique a ligação.';
+    }
+  }
+
+  function updateStats() {
+    const novos = allOrders.filter(o => o.status === 'novo').length;
+    const prep = allOrders.filter(o => o.status === 'em-preparacao').length;
+    const prontos = allOrders.filter(o => o.status === 'pronto').length;
+    document.getElementById('statNovos').textContent = novos;
+    document.getElementById('statPrep').textContent = prep;
+    document.getElementById('statProntos').textContent = prontos;
+    document.getElementById('statTotal').textContent = allOrders.length;
+  }
+
+  function renderOrders() {
+    const grid = document.getElementById('ordersGrid');
+    let orders = currentFilter === 'todos' ? allOrders : allOrders.filter(o => o.status === currentFilter);
+
+    if (orders.length === 0) {
+      grid.innerHTML = `<div class="empty-state"><div>📭</div><p>Nenhum pedido${currentFilter !== 'todos' ? ' nesta categoria' : ' ainda'}.</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = orders.map(order => {
+      const itens = Array.isArray(order.itens) ? order.itens : [];
+      const time = new Date(order.created_at).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+      const statusLabel = { 'novo': 'Novo', 'em-preparacao': 'Em Preparação', 'pronto': 'Pronto' }[order.status] || order.status;
+      const statusClass = order.status || 'novo';
+
+      return `
+      <div class="order-card ${statusClass}" id="card-${order.id}">
+        <div class="card-header ${statusClass}">
+          <div>
+            <div class="order-num">${order.numero_pedido || '#' + order.id}</div>
+            <div class="order-time">⏱ ${time}</div>
+          </div>
+          <span class="status-badge ${statusClass}">${statusLabel}</span>
+        </div>
+        <div class="card-body">
+          <div class="client-name">👤 ${order.nome_cliente || '—'}</div>
+          ${itens.map(i => `
+            <div class="item-line">
+              <span><span class="item-qty">${i.qty}×</span>${i.name}</span>
+              <span class="item-price">${i.price > 0 ? (i.price * i.qty).toLocaleString('pt-PT') + ' Kz' : '—'}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="card-footer">
+          <div class="order-total">Total: ${order.total || '—'}</div>
+          <div class="card-actions">
+            ${order.status === 'novo' ? `<button class="action-btn btn-preparar" onclick="updateStatus(${order.id}, 'em-preparacao')">🟡 Preparar</button>` : ''}
+            ${order.status === 'em-preparacao' ? `<button class="action-btn btn-pronto" onclick="updateStatus(${order.id}, 'pronto')">✅ Pronto</button>` : ''}
+            <button class="action-btn btn-print" onclick="printOrder(${order.id})">🖨️</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  async function updateStatus(id, status) {
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/pedidos?id=eq.${id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${SUPABASE_KEY}`,
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify({ status })
+      });
+      await loadOrders();
+    } catch(e) {
+      alert('Erro ao actualizar estado.');
+    }
+  }
+
+  function printOrder(id) {
+    const order = allOrders.find(o => o.id === id);
+    if (!order) return;
+    const itens = Array.isArray(order.itens) ? order.itens : [];
+    const time = new Date(order.created_at).toLocaleString('pt-PT');
+
+    const printArea = document.getElementById('printArea');
+    printArea.innerHTML = `
+      <div style="font-family:monospace;width:72mm;padding:4mm;">
+        <div style="text-align:center;font-size:16px;font-weight:bold;margin-bottom:4px;">ACADEMIA</div>
+        <div style="text-align:center;font-size:11px;margin-bottom:8px;">Esplanada M Academia</div>
+        <div style="border-top:1px dashed #000;margin:6px 0;"></div>
+        <div style="font-size:13px;"><b>Pedido:</b> ${order.numero_pedido || '#' + order.id}</div>
+        <div style="font-size:13px;"><b>Cliente:</b> ${order.nome_cliente}</div>
+        <div style="font-size:11px;color:#555;">${time}</div>
+        <div style="border-top:1px dashed #000;margin:6px 0;"></div>
+        ${itens.map(i => `
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin:3px 0;">
+            <span>${i.qty}x ${i.name}</span>
+            <span>${i.price > 0 ? (i.price * i.qty).toLocaleString('pt-PT') + ' Kz' : '—'}</span>
+          </div>
+        `).join('')}
+        <div style="border-top:1px dashed #000;margin:6px 0;"></div>
+        <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:bold;">
+          <span>TOTAL</span><span>${order.total || '—'}</span>
+        </div>
+        <div style="border-top:1px dashed #000;margin:8px 0;"></div>
+        <div style="text-align:center;font-size:11px;">Obrigado pela visita!</div>
+      </div>
+    `;
+    window.print();
+  }
+
+  function setFilter(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderOrders();
+  }
+
+  function showToast() {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 4000);
+  }
+
+  function playSound() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [523, 659, 784].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.frequency.value = freq;
+        osc.start(ctx.currentTime + i * 0.15);
+        osc.stop(ctx.currentTime + i * 0.15 + 0.1);
+      });
+    } catch(e) {}
+  }
+
+  // Load on start
+  loadOrders();
+
+  // Auto-refresh every 15 seconds
+  setInterval(loadOrders, 15000);
+</script>
+
+</body>
+</html>
